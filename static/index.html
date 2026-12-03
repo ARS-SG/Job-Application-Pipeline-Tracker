@@ -167,7 +167,7 @@
         </div>
         <div class="field">
           <label for="follow-up">Follow-up date <span style="font-weight:400;color:#858b82">(optional)</span></label>
-          <input id="follow-up" name="followUp" type="date">
+          <input id="follow-up" name="follow_up" type="date">
         </div>
         <div class="form-actions">
           <button class="secondary" type="button" id="cancel-form">Cancel</button>
@@ -178,32 +178,22 @@
 
     <script>
       const stages = ["Interested", "Applied", "Interviewing", "Offer", "Rejected"];
-      const storageKey = "gradpath-applications";
       const board = document.querySelector("#board");
       const dialog = document.querySelector("#application-dialog");
       const form = document.querySelector("#application-form");
-      let applications = loadApplications();
+      let applications = [];
 
-      function loadApplications() {
+      async function loadApplications() {
         try {
-          const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
-          return Array.isArray(saved) ? saved.filter((item) =>
-            item && typeof item.id === "string" &&
-            typeof item.role === "string" && typeof item.company === "string" &&
-            stages.includes(item.stage)
-          ) : [];
+          const response = await fetch("/api/applications");
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+          applications = await response.json();
+          render();
         } catch (error) {
           console.error("Could not load saved applications.", error);
-          return [];
-        }
-      }
-
-      function saveApplications() {
-        try {
-          localStorage.setItem(storageKey, JSON.stringify(applications));
-        } catch (error) {
-          console.error("Could not save applications.", error);
-          alert("Your changes could not be saved in this browser.");
+          alert("Could not load your applications. Please refresh the page.");
         }
       }
 
@@ -223,12 +213,12 @@
         board.innerHTML = stages.map((stage) => {
           const cards = applications.filter((application) => application.stage === stage);
           const cardMarkup = cards.length ? cards.map((application) => `
-            <article class="card" draggable="true" data-id="${escapeHtml(application.id)}" aria-label="${escapeHtml(application.role)} at ${escapeHtml(application.company)}">
+            <article class="card" draggable="true" data-id="${escapeHtml(String(application.id))}" aria-label="${escapeHtml(application.role)} at ${escapeHtml(application.company)}">
               <p class="card-role">${escapeHtml(application.role)}</p>
               <p class="card-company">${escapeHtml(application.company)}</p>
               <div class="card-footer">
-                <span class="follow-up">${application.followUp ? `Follow up <strong>${escapeHtml(displayDate(application.followUp))}</strong>` : "No follow-up set"}</span>
-                <button class="remove" type="button" data-remove="${escapeHtml(application.id)}" aria-label="Remove ${escapeHtml(application.role)} at ${escapeHtml(application.company)}">Remove</button>
+                <span class="follow-up">${application.follow_up ? `Follow up <strong>${escapeHtml(displayDate(application.follow_up))}</strong>` : "No follow-up set"}</span>
+                <button class="remove" type="button" data-remove="${escapeHtml(String(application.id))}" aria-label="Remove ${escapeHtml(application.role)} at ${escapeHtml(application.company)}">Remove</button>
               </div>
             </article>
           `).join("") : '<div class="empty">Drop applications here</div>';
@@ -259,22 +249,40 @@
           column.addEventListener("dragleave", (event) => {
             if (!column.contains(event.relatedTarget)) column.classList.remove("over");
           });
-          column.addEventListener("drop", (event) => {
+          column.addEventListener("drop", async (event) => {
             event.preventDefault();
             column.classList.remove("over");
-            const application = applications.find((item) => item.id === event.dataTransfer.getData("text/plain"));
-            if (application && stages.includes(column.dataset.stage)) {
-              application.stage = column.dataset.stage;
-              saveApplications();
+            const id = event.dataTransfer.getData("text/plain");
+            const application = applications.find((item) => String(item.id) === id);
+            const newStage = column.dataset.stage;
+            if (!application || !stages.includes(newStage) || application.stage === newStage) return;
+            try {
+              const response = await fetch(`/api/applications/${id}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ stage: newStage })
+              });
+              if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+              application.stage = newStage;
               render();
+            } catch (error) {
+              console.error("Error moving application:", error);
+              alert("Could not move the application. Please try again.");
             }
           });
         });
         board.querySelectorAll("[data-remove]").forEach((button) => {
-          button.addEventListener("click", () => {
-            applications = applications.filter((item) => item.id !== button.dataset.remove);
-            saveApplications();
-            render();
+          button.addEventListener("click", async () => {
+            const id = button.dataset.remove;
+            try {
+              const response = await fetch(`/api/applications/${id}`, { method: "DELETE" });
+              if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+              applications = applications.filter((item) => String(item.id) !== id);
+              render();
+            } catch (error) {
+              console.error("Error removing application:", error);
+              alert("Could not remove the application. Please try again.");
+            }
           });
         });
       }
@@ -286,22 +294,36 @@
         if (event.target === dialog) dialog.close();
       });
       dialog.addEventListener("close", () => form.reset());
-      form.addEventListener("submit", (event) => {
+      form.addEventListener("submit", async (event) => {
         event.preventDefault();
         const data = new FormData(form);
-        applications.push({
-          id: crypto.randomUUID(),
-          role: data.get("role").trim(),
-          company: data.get("company").trim(),
-          stage: data.get("stage"),
-          followUp: data.get("followUp")
+        try{
+          const response=await fetch("/api/applications",{method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({  
+            role:data.get("role"),
+            company:data.get("company"),
+            stage:data.get("stage"),
+            follow_up:data.get("follow_up") || null
+          })
         });
-        saveApplications();
-        render();
-        dialog.close();
+
+        if(response.ok){
+          const newApp=await response.json();
+          applications.push(newApp);
+          render()
+          dialog.close();
+        }else{
+          alert("Failed to add application. Please try again.");
+        }
+      }catch(error){
+        console.error("Error adding application:", error);
+        alert("An error occurred while adding the application. Please try again.");
+      }
       });
 
       render();
+      loadApplications();
     </script>
   </body>
 </html>
