@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f6f7f4">
-    <title>GradPath — Applications</title>
+    <title>GradPath — Sign in</title>
     <style>
       :root {
         color-scheme: light;
@@ -20,288 +20,171 @@
       }
 
       * { box-sizing: border-box; }
-      body { margin: 0; min-width: 320px; }
-      button, input, select { font: inherit; }
+      body { margin: 0; min-width: 320px; min-height: 100vh; display: grid; grid-template-rows: auto 1fr; }
+      button, input { font: inherit; }
       button { cursor: pointer; }
 
-      .app { max-width: 1440px; margin: 0 auto; padding: 32px 40px 48px; }
-      .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+      .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 32px 40px 0; }
       .brand { display: flex; align-items: center; gap: 11px; font-size: 15px; font-weight: 750; letter-spacing: -.03em; }
       .brand-mark {
         display: grid; width: 34px; height: 34px; place-items: center;
         border-radius: 11px; background: var(--green); color: white; font-size: 18px;
       }
       .top-note { color: var(--muted); font-size: 13px; }
-      main { padding-top: 56px; }
-      .intro { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 30px; }
+
+      main { display: grid; place-items: center; padding: 40px 16px 64px; }
+      .card {
+        width: min(400px, 100%); padding: 28px; border: 1px solid var(--line); border-radius: 14px;
+        background: #fff; box-shadow: 0 2px 5px #1e2d1d08, 0 20px 50px #17231810;
+      }
       .eyebrow { margin: 0 0 9px; color: var(--green); font-size: 11px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
-      h1 { margin: 0; font-size: clamp(30px, 4vw, 40px); letter-spacing: -.055em; line-height: 1.1; }
-      .subtitle { margin: 11px 0 0; color: var(--muted); font-size: 14px; }
-      .primary {
-        display: inline-flex; align-items: center; justify-content: center; gap: 9px;
-        min-height: 44px; padding: 0 17px; border: 0; border-radius: 9px;
-        background: var(--green); color: #fff; font-size: 13px; font-weight: 650;
-        box-shadow: 0 2px 4px #193b2517;
-      }
-      .primary:hover { background: #24583c; }
-      .primary:focus-visible, .close:focus-visible, input:focus-visible, select:focus-visible {
-        outline: 3px solid #8db99a; outline-offset: 2px;
-      }
-      .board-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-      .board-label { color: #454d43; font-size: 13px; font-weight: 700; }
-      .board-help { color: var(--muted); font-size: 12px; }
-      .board {
-        display: grid; grid-template-columns: repeat(5, minmax(195px, 1fr)); gap: 13px;
-        overflow-x: auto; padding: 2px 1px 14px;
-      }
-      .column { min-height: 310px; padding: 11px; border: 1px solid var(--line); border-radius: 12px; background: #eff1ed; }
-      .column.over { border-color: #8db99a; background: #e9f2eb; }
-      .column-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 2px 12px; }
-      .column-title { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; }
-      .dot { width: 8px; height: 8px; border-radius: 50%; background: #a4aaa1; }
-      .column[data-stage="Applied"] .dot { background: #7297c1; }
-      .column[data-stage="Interviewing"] .dot { background: #b3914e; }
-      .column[data-stage="Offer"] .dot { background: #5b9a6d; }
-      .column[data-stage="Rejected"] .dot { background: #bc7770; }
-      .count { display: grid; min-width: 22px; height: 22px; place-items: center; border-radius: 7px; background: #e5e8e2; color: #697064; font-size: 11px; }
-      .cards { display: grid; align-content: start; gap: 9px; min-height: 250px; }
-      .card { padding: 13px; border: 1px solid #e8ebe5; border-radius: 9px; background: white; box-shadow: 0 2px 5px #1e2d1d08; cursor: grab; }
-      .card:active { cursor: grabbing; }
-      .card.dragging { opacity: .4; }
-      .card-role { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: -.01em; }
-      .card-company { margin: 5px 0 13px; color: #71796f; font-size: 12px; }
-      .card-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid #f0f1ee; }
-      .follow-up { color: #72796f; font-size: 10px; }
-      .follow-up strong { color: #41483e; font-weight: 650; }
-      .remove {
-        padding: 3px 5px; border: 0; border-radius: 5px; background: transparent;
-        color: #858b82; font-size: 10px;
-      }
-      .remove:hover { background: #f4e9e8; color: #a44840; }
-      .empty { padding: 18px 8px; color: #93998f; font-size: 11px; text-align: center; }
-      dialog {
-        width: min(440px, calc(100% - 32px)); padding: 0; border: 1px solid var(--line);
-        border-radius: 14px; color: inherit; box-shadow: 0 20px 70px #17231835;
-      }
-      dialog::backdrop { background: #18211870; }
-      .dialog-inner { padding: 24px; }
-      .dialog-head { display: flex; align-items: start; justify-content: space-between; margin-bottom: 22px; }
-      .dialog-head h2 { margin: 0; font-size: 20px; letter-spacing: -.035em; }
-      .dialog-head p { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
-      .close { padding: 3px 7px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 20px; }
+      h1 { margin: 0; font-size: 26px; letter-spacing: -.045em; line-height: 1.15; }
+      .subtitle { margin: 8px 0 22px; color: var(--muted); font-size: 13px; }
+
+      .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 20px; border-radius: 9px; background: #eff1ed; }
+      .tab { min-height: 34px; border: 0; border-radius: 7px; background: transparent; color: #5d655a; font-size: 12px; font-weight: 650; }
+      .tab[aria-selected="true"] { background: #fff; color: #20271f; box-shadow: 0 1px 3px #1e2d1d14; }
+
       .field { display: grid; gap: 7px; margin-bottom: 15px; }
       .field label { color: #4a5147; font-size: 12px; font-weight: 650; }
-      .field input, .field select {
+      .field input {
         width: 100%; height: 40px; padding: 0 11px; border: 1px solid #dfe3dc;
         border-radius: 8px; background: #fff; color: #20271f; font-size: 13px;
       }
       .field input::placeholder { color: #a1a69e; }
-      .form-actions { display: flex; justify-content: end; gap: 9px; margin-top: 22px; }
-      .secondary { min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: #50574d; font-size: 12px; font-weight: 600; }
-      .form-actions .primary { min-height: 40px; }
-      .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+      .hint { color: var(--muted); font-size: 11px; }
+
+      .primary {
+        display: inline-flex; align-items: center; justify-content: center; width: 100%;
+        min-height: 44px; margin-top: 6px; padding: 0 17px; border: 0; border-radius: 9px;
+        background: var(--green); color: #fff; font-size: 13px; font-weight: 650;
+        box-shadow: 0 2px 4px #193b2517;
+      }
+      .primary:hover { background: #24583c; }
+      .primary:disabled { opacity: .6; cursor: progress; }
+      .primary:focus-visible, .tab:focus-visible, input:focus-visible { outline: 3px solid #8db99a; outline-offset: 2px; }
+
+      .message { margin: 14px 0 0; padding: 10px 12px; border-radius: 8px; font-size: 12px; }
+      .message[hidden] { display: none; }
+      .message.error { background: #f4e9e8; color: #8f3b34; }
+      .message.success { background: var(--green-light); color: #24583c; }
 
       @media (max-width: 700px) {
-        .app { padding: 22px 18px 32px; }
-        main { padding-top: 40px; }
-        .intro { align-items: start; flex-direction: column; }
-        .board { grid-template-columns: repeat(5, minmax(220px, 1fr)); }
-        .board-help { display: none; }
+        .topbar { padding: 22px 18px 0; }
         .top-note { font-size: 11px; }
+        .card { padding: 22px; }
       }
     </style>
   </head>
   <body>
-    <div class="app">
-      <header class="topbar">
-        <div class="brand"><span class="brand-mark" aria-hidden="true">↗</span> GradPath</div>
-        <span class="top-note">Your next opportunity, organized.</span>
-      </header>
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">↗</span> GradPath</div>
+      <span class="top-note">Your next opportunity, organized.</span>
+    </header>
 
-      <main>
-        <section class="intro" aria-labelledby="page-title">
-          <div>
-            <p class="eyebrow">Job search workspace</p>
-            <h1 id="page-title">Applications</h1>
-            <p class="subtitle">Keep every opportunity moving forward.</p>
+    <main>
+      <section class="card" aria-labelledby="auth-title">
+        <p class="eyebrow">Job search workspace</p>
+        <h1 id="auth-title">Welcome back</h1>
+        <p class="subtitle" id="auth-subtitle">Sign in to see your application pipeline.</p>
+
+        <div class="tabs" role="tablist" aria-label="Choose sign in or sign up">
+          <button class="tab" type="button" role="tab" id="tab-signin" aria-selected="true">Sign in</button>
+          <button class="tab" type="button" role="tab" id="tab-signup" aria-selected="false">Create account</button>
+        </div>
+
+        <form id="auth-form" novalidate>
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
           </div>
-          <button class="primary" id="open-form" type="button"><span aria-hidden="true">＋</span> Add application</button>
-        </section>
-
-        <section aria-label="Application pipeline">
-          <div class="board-toolbar">
-            <span class="board-label">Your pipeline</span>
-            <span class="board-help">Drag a card to move it to another stage</span>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" minlength="6" required>
+            <span class="hint" id="password-hint" hidden>At least 6 characters.</span>
           </div>
-          <div class="board" id="board"></div>
-        </section>
-      </main>
-    </div>
+          <button class="primary" type="submit" id="submit">Sign in</button>
+          <p class="message" id="message" role="status" hidden></p>
+        </form>
+      </section>
+    </main>
 
-    <dialog id="application-dialog" aria-labelledby="dialog-title">
-      <form class="dialog-inner" id="application-form">
-        <div class="dialog-head">
-          <div>
-            <h2 id="dialog-title">Add an application</h2>
-            <p>Start with the role and company. You can update it anytime.</p>
-          </div>
-          <button class="close" type="button" id="close-form" aria-label="Close">×</button>
-        </div>
-        <div class="field">
-          <label for="role">Job title</label>
-          <input id="role" name="role" placeholder="e.g. Graduate Software Engineer" required maxlength="100">
-        </div>
-        <div class="field">
-          <label for="company">Company</label>
-          <input id="company" name="company" placeholder="e.g. Acme" required maxlength="100">
-        </div>
-        <div class="field">
-          <label for="stage">Stage</label>
-          <select id="stage" name="stage">
-            <option>Interested</option>
-            <option>Applied</option>
-            <option>Interviewing</option>
-            <option>Offer</option>
-            <option>Rejected</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="follow-up">Follow-up date <span style="font-weight:400;color:#858b82">(optional)</span></label>
-          <input id="follow-up" name="followUp" type="date">
-        </div>
-        <div class="form-actions">
-          <button class="secondary" type="button" id="cancel-form">Cancel</button>
-          <button class="primary" type="submit">Add to pipeline</button>
-        </div>
-      </form>
-    </dialog>
-
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+    <script src="/static/supabase-client.js"></script>
     <script>
-      const stages = ["Interested", "Applied", "Interviewing", "Offer", "Rejected"];
-      const storageKey = "gradpath-applications";
-      const board = document.querySelector("#board");
-      const dialog = document.querySelector("#application-dialog");
-      const form = document.querySelector("#application-form");
-      let applications = loadApplications();
+      const form = document.querySelector("#auth-form");
+      const emailInput = document.querySelector("#email");
+      const passwordInput = document.querySelector("#password");
+      const submitButton = document.querySelector("#submit");
+      const message = document.querySelector("#message");
+      const tabSignIn = document.querySelector("#tab-signin");
+      const tabSignUp = document.querySelector("#tab-signup");
+      let mode = "signin";
 
-      function loadApplications() {
-        try {
-          const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
-          return Array.isArray(saved) ? saved.filter((item) =>
-            item && typeof item.id === "string" &&
-            typeof item.role === "string" && typeof item.company === "string" &&
-            stages.includes(item.stage)
-          ) : [];
-        } catch (error) {
-          console.error("Could not load saved applications.", error);
-          return [];
-        }
-      }
-
-      function saveApplications() {
-        try {
-          localStorage.setItem(storageKey, JSON.stringify(applications));
-        } catch (error) {
-          console.error("Could not save applications.", error);
-          alert("Your changes could not be saved in this browser.");
-        }
-      }
-
-      function escapeHtml(value) {
-        return value.replace(/[&<>"']/g, (character) => ({
-          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-        })[character]);
-      }
-
-      function displayDate(value) {
-        if (!value) return "";
-        const date = new Date(`${value}T00:00:00`);
-        return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(date);
-      }
-
-      function render() {
-        board.innerHTML = stages.map((stage) => {
-          const cards = applications.filter((application) => application.stage === stage);
-          const cardMarkup = cards.length ? cards.map((application) => `
-            <article class="card" draggable="true" data-id="${escapeHtml(application.id)}" aria-label="${escapeHtml(application.role)} at ${escapeHtml(application.company)}">
-              <p class="card-role">${escapeHtml(application.role)}</p>
-              <p class="card-company">${escapeHtml(application.company)}</p>
-              <div class="card-footer">
-                <span class="follow-up">${application.followUp ? `Follow up <strong>${escapeHtml(displayDate(application.followUp))}</strong>` : "No follow-up set"}</span>
-                <button class="remove" type="button" data-remove="${escapeHtml(application.id)}" aria-label="Remove ${escapeHtml(application.role)} at ${escapeHtml(application.company)}">Remove</button>
-              </div>
-            </article>
-          `).join("") : '<div class="empty">Drop applications here</div>';
-          return `
-            <section class="column" data-stage="${stage}" aria-label="${stage} stage">
-              <div class="column-head">
-                <span class="column-title"><span class="dot" aria-hidden="true"></span>${stage}</span>
-                <span class="count" aria-label="${cards.length} applications">${cards.length}</span>
-              </div>
-              <div class="cards">${cardMarkup}</div>
-            </section>
-          `;
-        }).join("");
-
-        board.querySelectorAll(".card").forEach((card) => {
-          card.addEventListener("dragstart", (event) => {
-            card.classList.add("dragging");
-            event.dataTransfer.setData("text/plain", card.dataset.id);
-            event.dataTransfer.effectAllowed = "move";
-          });
-          card.addEventListener("dragend", () => card.classList.remove("dragging"));
-        });
-        board.querySelectorAll(".column").forEach((column) => {
-          column.addEventListener("dragover", (event) => {
-            event.preventDefault();
-            column.classList.add("over");
-          });
-          column.addEventListener("dragleave", (event) => {
-            if (!column.contains(event.relatedTarget)) column.classList.remove("over");
-          });
-          column.addEventListener("drop", (event) => {
-            event.preventDefault();
-            column.classList.remove("over");
-            const application = applications.find((item) => item.id === event.dataTransfer.getData("text/plain"));
-            if (application && stages.includes(column.dataset.stage)) {
-              application.stage = column.dataset.stage;
-              saveApplications();
-              render();
-            }
-          });
-        });
-        board.querySelectorAll("[data-remove]").forEach((button) => {
-          button.addEventListener("click", () => {
-            applications = applications.filter((item) => item.id !== button.dataset.remove);
-            saveApplications();
-            render();
-          });
-        });
-      }
-
-      document.querySelector("#open-form").addEventListener("click", () => dialog.showModal());
-      document.querySelector("#close-form").addEventListener("click", () => dialog.close());
-      document.querySelector("#cancel-form").addEventListener("click", () => dialog.close());
-      dialog.addEventListener("click", (event) => {
-        if (event.target === dialog) dialog.close();
+      // Already signed in? Skip straight to the board.
+      sb.auth.getSession().then(({ data: { session } }) => {
+        if (session) window.location.replace("/jobs");
       });
-      dialog.addEventListener("close", () => form.reset());
-      form.addEventListener("submit", (event) => {
+
+      function setMode(next) {
+        mode = next;
+        const signingUp = mode === "signup";
+        tabSignIn.setAttribute("aria-selected", String(!signingUp));
+        tabSignUp.setAttribute("aria-selected", String(signingUp));
+        document.querySelector("#auth-title").textContent = signingUp ? "Create your account" : "Welcome back";
+        document.querySelector("#auth-subtitle").textContent = signingUp
+          ? "Start tracking every application in one place."
+          : "Sign in to see your application pipeline.";
+        document.querySelector("#password-hint").hidden = !signingUp;
+        passwordInput.autocomplete = signingUp ? "new-password" : "current-password";
+        submitButton.textContent = signingUp ? "Create account" : "Sign in";
+        showMessage("");
+      }
+
+      function showMessage(text, kind = "error") {
+        message.textContent = text;
+        message.className = `message ${kind}`;
+        message.hidden = !text;
+      }
+
+      tabSignIn.addEventListener("click", () => setMode("signin"));
+      tabSignUp.addEventListener("click", () => setMode("signup"));
+
+      form.addEventListener("submit", async (event) => {
         event.preventDefault();
-        const data = new FormData(form);
-        applications.push({
-          id: crypto.randomUUID(),
-          role: data.get("role").trim(),
-          company: data.get("company").trim(),
-          stage: data.get("stage"),
-          followUp: data.get("followUp")
-        });
-        saveApplications();
-        render();
-        dialog.close();
-      });
+        if (!form.checkValidity()) {
+          showMessage("Enter a valid email and a password of at least 6 characters.");
+          return;
+        }
 
-      render();
+        const email = emailInput.value.trim();
+        const password = passwordInput.value;
+        submitButton.disabled = true;
+        showMessage("");
+
+        try {
+          if (mode === "signup") {
+            const { data, error } = await sb.auth.signUp({ email, password });
+            if (error) throw error;
+            if (data.session) {
+              // Email confirmation is off: the user is signed in immediately.
+              window.location.replace("/jobs");
+            } else {
+              setMode("signin");
+              showMessage("Check your email to confirm your account, then sign in.", "success");
+            }
+          } else {
+            const { error } = await sb.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+            window.location.replace("/jobs");
+          }
+        } catch (error) {
+          console.error("Auth error:", error);
+          showMessage(error.message || "Something went wrong. Please try again.");
+        } finally {
+          submitButton.disabled = false;
+        }
+      });
     </script>
   </body>
 </html>
